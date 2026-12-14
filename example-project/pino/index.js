@@ -51,5 +51,7 @@ try {
   logger.error(err, "Oops! An runtime ERROR occurred!");
 }
 
-// When the process exits, Pino ends the transport, which sends what is left before the worker stops
+// End the transport before the script exits: the worker sends what is left, then it stops.
+// Pino ends a transport on exit by itself, but not reliably in a script that exits right after its last log.
+transport.end();
 console.info("All done! You can check your logs now.");
