@@ -55,7 +55,11 @@ export class Node extends Base {
             reject(new Error(`Request timeout after ${nodeOptions.timeout}ms`));
           });
         }
-        request.on("response", resolve);
+        request.on("response", (response) => {
+          // Read the response body, even if it's unused, so its socket is freed for the next send
+          response.resume();
+          resolve(response);
+        });
         request.on("error", reject);
 
         // Compress the logs using gzip
@@ -156,6 +160,10 @@ export class Node extends Base {
     const family = nodeOptions.useIPv6 ? 6 : 4;
     return new (this.getHttpModule().Agent)({
       family,
+      // Reuse connections across sends instead of opening a new one (and a new TLS handshake) for each batch,
+      // closing idle ones after 5 seconds like Node's global agent, before a server would close them under a send
+      keepAlive: true,
+      timeout: 5000,
     });
   }
 
