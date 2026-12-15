@@ -1,6 +1,8 @@
 import * as os from "os";
 import * as path from "path";
 import * as fs from "fs";
+import * as http from "http";
+import { AddressInfo } from "net";
 import { PassThrough, Writable } from "stream";
 
 import nock from "nock";
@@ -418,6 +420,37 @@ describe("node tests", () => {
     expect(Object.keys(log).sort()).toEqual(["context", "dt", "extra", "level", "message"]);
     expect(log.extra).toBe("some detail");
     expect(log.context.runtime.file).toMatch(/node\.test\.ts$/);
+  });
+
+  it("should reuse one connection for consecutive sends", async () => {
+    // nock's interception opens a new socket for each request, so let these requests through to the real server
+    nock.restore();
+    let connections = 0;
+    const server = http.createServer((req, res) => {
+      req.resume();
+      req.on("end", () => res.writeHead(202, { "Content-Type": "application/json" }).end('{"status":"ok"}'));
+    });
+    server.on("connection", () => connections++);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+
+    try {
+      const { port } = server.address() as AddressInfo;
+      const node = new Node("valid source token", {
+        endpoint: `http://127.0.0.1:${port}`,
+        throwExceptions: true,
+        captureStackContext: false,
+      });
+      for (let i = 0; i < 3; i++) {
+        await node.log(`send ${i}`);
+      }
+
+      expect(node.synced).toBe(3);
+      expect(connections).toBe(1);
+    } finally {
+      server.closeAllConnections();
+      await new Promise((resolve) => server.close(resolve));
+      nock.activate();
+    }
   });
 });
 
