@@ -18,6 +18,8 @@ Experience SQL-compatible structured log management based on ClickHouse. [Learn 
 
 [Getting started ⇗](https://betterstack.com/docs/logs/javascript/)
 
+Using log4js? [log4js-appender-betterstack ⇗](https://github.com/xseman/log4js-appender-betterstack) is a community package, maintained by its author and not by Better Stack.
+
 ## Need help?
 Please let us know at [hello@betterstack.com](mailto:hello@betterstack.com). We're happy to help!
 
